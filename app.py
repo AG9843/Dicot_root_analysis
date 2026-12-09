@@ -13,10 +13,6 @@ st.write(
 
 IMAGE_TYPES = ["tif", "tiff", "png", "jpg", "jpeg"]
 
-
-# =============================================================================
-# ORIGINAL TRL METHOD (unchanged; noise threshold is now user-settable)
-# =============================================================================
 def calculate_total_length(skeleton, noise_threshold=1):
     num_components, labels, stats, centroids = cv2.connectedComponentsWithStats(skeleton)
     total_length = 0
@@ -39,15 +35,11 @@ def calculate_component_length(component):
             length += 1
     return length
 
-
-# =============================================================================
-# ORIGINAL SA / RV / AD METHOD (unchanged; noise is now user-settable)
-# =============================================================================
 def calculate_sa_rv_ad(skeleton_image, binary_image, pixel_size_cm, noise=250):
     num_components, labels, stats, centroids = cv2.connectedComponentsWithStats(skeleton_image)
     length = stats[:, cv2.CC_STAT_AREA]
     length = list(sorted(length))
-    if len(length) < 2:                      # original: assert len(length) >= 2
+    if len(length) < 2:                      
         return None
     total_length = 0
     TRL = None
@@ -55,7 +47,7 @@ def calculate_sa_rv_ad(skeleton_image, binary_image, pixel_size_cm, noise=250):
         if length > noise:
             total_length += length
             TRL = total_length
-    if TRL is None:                          # original would crash here
+    if TRL is None:                         
         return None
 
     distance_transform = cv2.distanceTransform(binary_image, cv2.DIST_L2, 5)
@@ -77,10 +69,6 @@ def calculate_sa_rv_ad(skeleton_image, binary_image, pixel_size_cm, noise=250):
     average_diameter = diameter_sum / TRL
     return SA, RV, average_diameter
 
-
-# =============================================================================
-# ORIGINAL IMAGE PROCESSING (unchanged, wrapped so both modes share it)
-# =============================================================================
 def process_roi(roi, pixel_size_cm, trl_noise, ad_noise):
     image = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
     image = cv2.bitwise_not(image)
@@ -94,9 +82,6 @@ def process_roi(roi, pixel_size_cm, trl_noise, ad_noise):
     return TRL_cm, result, binary_image, skeleton_image
 
 
-# =============================================================================
-# Web app helpers (deployment only)
-# =============================================================================
 def decode_image(data: bytes):
     arr = np.frombuffer(data, np.uint8)
     return cv2.imdecode(arr, cv2.IMREAD_COLOR)
@@ -128,10 +113,6 @@ def pct_box(w, h, left, right, top, bottom):
     return (int(w * left / 100), int(h * top / 100),
             int(w * right / 100), int(h * bottom / 100))
 
-
-# =============================================================================
-# Settings shared by both modes
-# =============================================================================
 mode = st.radio("Mode", ["Single image", "Folder (multiple images)"], horizontal=True)
 
 PX_PER_CM = st.number_input("Calibration: pixels per cm",
@@ -155,7 +136,7 @@ def get_pixel_size():
 
 
 # =============================================================================
-# MODE 1: single image (same behaviour as before)
+# MODE 1: single image
 # =============================================================================
 if mode == "Single image":
     uploaded = st.file_uploader("Root image", type=IMAGE_TYPES)
@@ -292,8 +273,7 @@ else:
         progress.progress(1.0, text=f"Done: {len(files)} images analyzed")
         st.session_state["batch_df"] = pd.DataFrame(rows, columns=COLS)
 
-    # Results are kept in session state so they survive the rerun
-    # that happens when the CSV is downloaded.
+
     if "batch_df" in st.session_state:
         df = st.session_state["batch_df"]
         st.subheader("Results")
